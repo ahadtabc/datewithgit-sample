@@ -1,0 +1,249 @@
+[1mdiff --git a/index.html b/index.html[m
+[1mindex ea3d58f..ac4c736 100644[m
+[1m--- a/index.html[m
+[1m+++ b/index.html[m
+[36m@@ -16,7 +16,8 @@[m
+             --text-dim: #a1a1aa;[m
+         }[m
+ [m
+[31m-        * { margin: 0; padding: 0; box-sizing: border-box; }[m
+[32m+[m[32m        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; } /* Hide default cursor */[m
+[32m+[m[41m        [m
+         body { [m
+             background: var(--bg); [m
+             color: var(--text-main); [m
+[36m@@ -26,6 +27,28 @@[m
+ [m
+         h1, h2, h3, .logo { font-family: 'Space Grotesk', sans-serif; }[m
+ [m
+[32m+[m[32m        /* --- Custom Cursor --- */[m
+[32m+[m[32m        .cursor-dot {[m
+[32m+[m[32m            width: 8px;[m
+[32m+[m[32m            height: 8px;[m
+[32m+[m[32m            background: #fff;[m
+[32m+[m[32m            position: fixed;[m
+[32m+[m[32m            pointer-events: none;[m
+[32m+[m[32m            z-index: 9999;[m
+[32m+[m[32m            border-radius: 50%;[m
+[32m+[m[32m            transition: transform 0.1s ease;[m
+[32m+[m[32m        }[m
+[32m+[m[32m        .cursor-outline {[m
+[32m+[m[32m            width: 40px;[m
+[32m+[m[32m            height: 40px;[m
+[32m+[m[32m            border: 2px solid rgba(255, 255, 255, 0.5);[m
+[32m+[m[32m            position: fixed;[m
+[32m+[m[32m            pointer-events: none;[m
+[32m+[m[32m            z-index: 9998;[m
+[32m+[m[32m            border-radius: 50%;[m
+[32m+[m[32m            transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);[m
+[32m+[m[32m        }[m
+[32m+[m
+         /* --- Animated Mesh Background --- */[m
+         .mesh-container {[m
+             position: fixed; top: 0; left: 0; width: 100%; height: 100%;[m
+[36m@@ -102,11 +125,17 @@[m
+         @media (max-width: 1024px) {[m
+             .bento-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; }[m
+             .bento-item { grid-column: span 2 !important; height: 300px; }[m
+[32m+[m[32m            /* Show regular cursor on touch devices */[m
+[32m+[m[32m            * { cursor: auto !important; }[m
+[32m+[m[32m            .cursor-dot, .cursor-outline { display: none; }[m
+         }[m
+     </style>[m
+ </head>[m
+ <body>[m
+ [m
+[32m+[m[32m    <div class="cursor-dot"></div>[m
+[32m+[m[32m    <div class="cursor-outline"></div>[m
+[32m+[m
+     <div class="mesh-container">[m
+         <div class="mesh-ball" style="width: 600px; height: 600px; top: -10%; left: -10%;"></div>[m
+         <div class="mesh-ball" style="width: 500px; height: 500px; bottom: -10%; right: -10%; background: var(--accent-2); animation-delay: -5s;"></div>[m
+[1mdiff --git a/script.js b/script.js[m
+[1mindex 40af53c..a9b36a9 100644[m
+[1m--- a/script.js[m
+[1m+++ b/script.js[m
+[36m@@ -1,105 +1,106 @@[m
+ /**[m
+[31m- * ZENDER | Kinetic Interaction Engine[m
+[31m- * Concept: Magnetic Fields & Interactive Spotlights[m
+[32m+[m[32m * ZENDER | UX Engine[m
+[32m+[m[32m * Interaction, 3D Tilt, Custom Cursor, and Scroll Logic[m
+  */[m
+ [m
+ document.addEventListener('DOMContentLoaded', () => {[m
+[31m-    console.log("Zender Kinetic Engine: Active");[m
+[32m+[m[32m    console.log("Zender Interface: Online");[m
+ [m
+[31m-    // 1. MAGNETIC BUTTONS [m
+[31m-    // Buttons will subtly "stick" to the cursor when it gets close.[m
+[31m-    const magneticBtns = document.querySelectorAll('.btn-epic, .logo');[m
+[31m-    [m
+[31m-    magneticBtns.forEach(btn => {[m
+[31m-        btn.addEventListener('mousemove', (e) => {[m
+[31m-            const rect = btn.getBoundingClientRect();[m
+[31m-            const x = e.clientX - rect.left - rect.width / 2;[m
+[31m-            const y = e.clientY - rect.top - rect.height / 2;[m
+[31m-            [m
+[31m-            // Move the button 30% toward the mouse position[m
+[31m-            btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;[m
+[31m-        });[m
+[32m+[m[32m    // --- 1. CUSTOM CURSOR LOGIC ---[m
+[32m+[m[32m    const cursorDot = document.querySelector('.cursor-dot');[m
+[32m+[m[32m    const cursorOutline = document.querySelector('.cursor-outline');[m
+ [m
+[31m-        btn.addEventListener('mouseleave', () => {[m
+[31m-            btn.style.transform = `translate(0px, 0px)`;[m
+[31m-        });[m
+[31m-    });[m
+[32m+[m[32m    window.addEventListener('mousemove', (e) => {[m
+[32m+[m[32m        const posX = e.clientX;[m
+[32m+[m[32m        const posY = e.clientY;[m
+ [m
+[31m-    // 2. MOUSE SPOTLIGHT EFFECT[m
+[31m-    // Creates a radial glow that follows the mouse across the Bento items.[m
+[31m-    const bentoGrid = document.querySelector('.bento-grid');[m
+[31m-    const bentoItems = document.querySelectorAll('.bento-item');[m
+[32m+[m[32m        // Immediate dot movement[m
+[32m+[m[32m        cursorDot.style.left = `${posX}px`;[m
+[32m+[m[32m        cursorDot.style.top = `${posY}px`;[m
+ [m
+[31m-    document.addEventListener('mousemove', (e) => {[m
+[31m-        bentoItems.forEach(item => {[m
+[31m-            const rect = item.getBoundingClientRect();[m
+[31m-            const x = e.clientX - rect.left;[m
+[31m-            const y = e.clientY - rect.top;[m
+[31m-            [m
+[31m-            // Update CSS variables on each item for the "spotlight"[m
+[31m-            item.style.setProperty('--mouse-x', `${x}px`);[m
+[31m-            item.style.setProperty('--mouse-y', `${y}px`);[m
+[32m+[m[32m        // Smooth outline movement with a slight delay[m
+[32m+[m[32m        cursorOutline.animate({[m
+[32m+[m[32m            left: `${posX}px`,[m
+[32m+[m[32m            top: `${posY}px`[m
+[32m+[m[32m        }, { duration: 500, fill: "forwards" });[m
+[32m+[m[32m    });[m
+[32m+[m
+[32m+[m[32m    // Cursor hover effects[m
+[32m+[m[32m    const interactiveElements = document.querySelectorAll('button, a, .bento-item');[m
+[32m+[m[32m    interactiveElements.forEach(el => {[m
+[32m+[m[32m        el.addEventListener('mouseenter', () => {[m
+[32m+[m[32m            cursorOutline.style.transform = 'translate(-50%, -50%) scale(1.5)';[m
+[32m+[m[32m            cursorOutline.style.background = 'rgba(255, 255, 255, 0.1)';[m
+[32m+[m[32m            cursorDot.style.transform = 'translate(-50%, -50%) scale(0.5)';[m
+[32m+[m[32m        });[m
+[32m+[m[32m        el.addEventListener('mouseleave', () => {[m
+[32m+[m[32m            cursorOutline.style.transform = 'translate(-50%, -50%) scale(1)';[m
+[32m+[m[32m            cursorOutline.style.background = 'transparent';[m
+[32m+[m[32m            cursorDot.style.transform = 'translate(-50%, -50%) scale(1)';[m
+         });[m
+     });[m
+ [m
+[31m-    // 3. TEXT GLITCH REVEAL[m
+[31m-    // Replaces the standard fade-in with a staggered letter reveal[m
+[32m+[m
+[32m+[m[32m    // --- 2. SCROLL REVEAL LOGIC ---[m
+     const revealObserver = new IntersectionObserver((entries) => {[m
+         entries.forEach(entry => {[m
+             if (entry.isIntersecting) {[m
+[31m-                if (entry.target.tagName === 'H1') {[m
+[31m-                    animateText(entry.target);[m
+[31m-                } else {[m
+[31m-                    entry.target.classList.add('active');[m
+[31m-                }[m
+[31m-                revealObserver.unobserve(entry.target);[m
+[32m+[m[32m                entry.target.classList.add('active');[m
+             }[m
+         });[m
+     }, { threshold: 0.1 });[m
+ [m
+[31m-    function animateText(element) {[m
+[31m-        const text = element.innerText;[m
+[31m-        element.innerText = '';[m
+[31m-        [m
+[31m-        text.split('').forEach((char, i) => {[m
+[31m-            const span = document.createElement('span');[m
+[31m-            span.innerText = char === ' ' ? '\u00A0' : char;[m
+[31m-            span.style.opacity = '0';[m
+[31m-            span.style.display = 'inline-block';[m
+[31m-            span.style.transform = 'translateY(20px) rotate(10deg)';[m
+[31m-            span.style.transition = `all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) ${i * 0.05}s`;[m
+[32m+[m[32m    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));[m
+[32m+[m
+[32m+[m
+[32m+[m[32m    // --- 3. BENTO BOX 3D TILT EFFECT ---[m
+[32m+[m[32m    const bentoItems = document.querySelectorAll('.bento-item');[m
+[32m+[m[41m    [m
+[32m+[m[32m    bentoItems.forEach(item => {[m
+[32m+[m[32m        item.addEventListener('mousemove', (e) => {[m
+[32m+[m[32m            const rect = item.getBoundingClientRect();[m
+[32m+[m[32m            const x = e.clientX - rect.left;[m[41m [m
+[32m+[m[32m            const y = e.clientY - rect.top;[m[41m  [m
+             [m
+[31m-            element.appendChild(span);[m
+[32m+[m[32m            const centerX = rect.width / 2;[m
+[32m+[m[32m            const centerY = rect.height / 2;[m
+             [m
+[31m-            setTimeout(() => {[m
+[31m-                span.style.opacity = '1';[m
+[31m-                span.style.transform = 'translateY(0) rotate(0deg)';[m
+[31m-            }, 10);[m
+[32m+[m[32m            const rotateX = ((y - centerY) / centerY) * -10;[m[41m [m
+[32m+[m[32m            const rotateY = ((x - centerX) / centerX) * 10;[m
+[32m+[m
+[32m+[m[32m            item.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;[m
+         });[m
+[31m-    }[m
+ [m
+[31m-    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));[m
+[32m+[m[32m        item.addEventListener('mouseleave', () => {[m
+[32m+[m[32m            item.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;[m
+[32m+[m[32m        });[m
+[32m+[m[32m    });[m
+ [m
+[31m-    // 4. SMART NAVBAR (Hide on scroll down, show on scroll up)[m
+[31m-    let lastScroll = 0;[m
+[31m-    const nav = document.getElementById('navbar');[m
+ [m
+[32m+[m[32m    // --- 4. NAVBAR SCROLL STATE ---[m
+[32m+[m[32m    const nav = document.getElementById('navbar');[m
+     window.addEventListener('scroll', () => {[m
+[31m-        const currentScroll = window.pageYOffset;[m
+[31m-        [m
+[31m-        if (currentScroll <= 0) {[m
+[31m-            nav.style.transform = 'translateX(-50%) translateY(0)';[m
+[31m-            return;[m
+[31m-        }[m
+[31m-        [m
+[31m-        if (currentScroll > lastScroll && currentScroll > 100) {[m
+[31m-            // Scrolling down - hide nav[m
+[31m-            nav.style.transform = 'translateX(-50%) translateY(-150%)';[m
+[32m+[m[32m        if (window.scrollY > 100) {[m
+[32m+[m[32m            nav.style.background = 'rgba(5, 5, 5, 0.85)';[m
+[32m+[m[32m            nav.style.width = '95%';[m
+[32m+[m[32m            nav.style.padding = '12px 24px';[m
+[32m+[m[32m            nav.style.border = '1px solid rgba(139, 92, 246, 0.3)';[m
+         } else {[m
+[31m-            // Scrolling up - show nav[m
+[31m-            nav.style.transform = 'translateX(-50%) translateY(0)';[m
+[31m-            nav.style.background = 'rgba(5, 5, 5, 0.9)';[m
+[32m+[m[32m            nav.style.background = 'rgba(10, 10, 10, 0.6)';[m
+[32m+[m[32m            nav.style.width = '90%';[m
+[32m+[m[32m            nav.style.padding = '15px 30px';[m
+[32m+[m[32m            nav.style.border = '1px solid var(--border)';[m
+         }[m
+[31m-        lastScroll = currentScroll;[m
+[32m+[m[32m    });[m
+[32m+[m
+[32m+[m[32m    // --- 5. PARALLAX MESH BACKGROUND ---[m
+[32m+[m[32m    window.addEventListener('scroll', () => {[m
+[32m+[m[32m        const scrolled = window.pageYOffset;[m
+[32m+[m[32m        const balls = document.querySelectorAll('.mesh-ball');[m
+[32m+[m[41m        [m
+[32m+[m[32m        balls.forEach((ball, index) => {[m
+[32m+[m[32m            const speed = (index + 1) * 0.15;[m
+[32m+[m[32m            ball.style.top = `${(index * 20) + (scrolled * speed * 0.2)}px`;[m
+[32m+[m[32m        });[m
+     });[m
+ });[m
+\ No newline at end of file[m

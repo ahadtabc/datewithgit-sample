@@ -1,105 +1,106 @@
 /**
- * ZENDER | Kinetic Interaction Engine
- * Concept: Magnetic Fields & Interactive Spotlights
+ * ZENDER | UX Engine
+ * Interaction, 3D Tilt, Custom Cursor, and Scroll Logic
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    console.log("Zender Kinetic Engine: Active");
+    console.log("Zender Interface: Online");
 
-    // 1. MAGNETIC BUTTONS 
-    // Buttons will subtly "stick" to the cursor when it gets close.
-    const magneticBtns = document.querySelectorAll('.btn-epic, .logo');
-    
-    magneticBtns.forEach(btn => {
-        btn.addEventListener('mousemove', (e) => {
-            const rect = btn.getBoundingClientRect();
-            const x = e.clientX - rect.left - rect.width / 2;
-            const y = e.clientY - rect.top - rect.height / 2;
-            
-            // Move the button 30% toward the mouse position
-            btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+    // --- 1. CUSTOM CURSOR LOGIC ---
+    const cursorDot = document.querySelector('.cursor-dot');
+    const cursorOutline = document.querySelector('.cursor-outline');
+
+    window.addEventListener('mousemove', (e) => {
+        const posX = e.clientX;
+        const posY = e.clientY;
+
+        // Immediate dot movement
+        cursorDot.style.left = `${posX}px`;
+        cursorDot.style.top = `${posY}px`;
+
+        // Smooth outline movement with a slight delay
+        cursorOutline.animate({
+            left: `${posX}px`,
+            top: `${posY}px`
+        }, { duration: 500, fill: "forwards" });
+    });
+
+    // Cursor hover effects
+    const interactiveElements = document.querySelectorAll('button, a, .bento-item');
+    interactiveElements.forEach(el => {
+        el.addEventListener('mouseenter', () => {
+            cursorOutline.style.transform = 'translate(-50%, -50%) scale(1.5)';
+            cursorOutline.style.background = 'rgba(255, 255, 255, 0.1)';
+            cursorDot.style.transform = 'translate(-50%, -50%) scale(0.5)';
         });
-
-        btn.addEventListener('mouseleave', () => {
-            btn.style.transform = `translate(0px, 0px)`;
+        el.addEventListener('mouseleave', () => {
+            cursorOutline.style.transform = 'translate(-50%, -50%) scale(1)';
+            cursorOutline.style.background = 'transparent';
+            cursorDot.style.transform = 'translate(-50%, -50%) scale(1)';
         });
     });
 
-    // 2. MOUSE SPOTLIGHT EFFECT
-    // Creates a radial glow that follows the mouse across the Bento items.
-    const bentoGrid = document.querySelector('.bento-grid');
-    const bentoItems = document.querySelectorAll('.bento-item');
 
-    document.addEventListener('mousemove', (e) => {
-        bentoItems.forEach(item => {
-            const rect = item.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            
-            // Update CSS variables on each item for the "spotlight"
-            item.style.setProperty('--mouse-x', `${x}px`);
-            item.style.setProperty('--mouse-y', `${y}px`);
-        });
-    });
-
-    // 3. TEXT GLITCH REVEAL
-    // Replaces the standard fade-in with a staggered letter reveal
+    // --- 2. SCROLL REVEAL LOGIC ---
     const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
-                if (entry.target.tagName === 'H1') {
-                    animateText(entry.target);
-                } else {
-                    entry.target.classList.add('active');
-                }
-                revealObserver.unobserve(entry.target);
+                entry.target.classList.add('active');
             }
         });
     }, { threshold: 0.1 });
 
-    function animateText(element) {
-        const text = element.innerText;
-        element.innerText = '';
-        
-        text.split('').forEach((char, i) => {
-            const span = document.createElement('span');
-            span.innerText = char === ' ' ? '\u00A0' : char;
-            span.style.opacity = '0';
-            span.style.display = 'inline-block';
-            span.style.transform = 'translateY(20px) rotate(10deg)';
-            span.style.transition = `all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) ${i * 0.05}s`;
-            
-            element.appendChild(span);
-            
-            setTimeout(() => {
-                span.style.opacity = '1';
-                span.style.transform = 'translateY(0) rotate(0deg)';
-            }, 10);
-        });
-    }
-
     document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
-    // 4. SMART NAVBAR (Hide on scroll down, show on scroll up)
-    let lastScroll = 0;
-    const nav = document.getElementById('navbar');
 
+    // --- 3. BENTO BOX 3D TILT EFFECT ---
+    const bentoItems = document.querySelectorAll('.bento-item');
+    
+    bentoItems.forEach(item => {
+        item.addEventListener('mousemove', (e) => {
+            const rect = item.getBoundingClientRect();
+            const x = e.clientX - rect.left; 
+            const y = e.clientY - rect.top;  
+            
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = ((y - centerY) / centerY) * -10; 
+            const rotateY = ((x - centerX) / centerX) * 10;
+
+            item.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+        });
+
+        item.addEventListener('mouseleave', () => {
+            item.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+        });
+    });
+
+
+    // --- 4. NAVBAR SCROLL STATE ---
+    const nav = document.getElementById('navbar');
     window.addEventListener('scroll', () => {
-        const currentScroll = window.pageYOffset;
-        
-        if (currentScroll <= 0) {
-            nav.style.transform = 'translateX(-50%) translateY(0)';
-            return;
-        }
-        
-        if (currentScroll > lastScroll && currentScroll > 100) {
-            // Scrolling down - hide nav
-            nav.style.transform = 'translateX(-50%) translateY(-150%)';
+        if (window.scrollY > 100) {
+            nav.style.background = 'rgba(5, 5, 5, 0.85)';
+            nav.style.width = '95%';
+            nav.style.padding = '12px 24px';
+            nav.style.border = '1px solid rgba(139, 92, 246, 0.3)';
         } else {
-            // Scrolling up - show nav
-            nav.style.transform = 'translateX(-50%) translateY(0)';
-            nav.style.background = 'rgba(5, 5, 5, 0.9)';
+            nav.style.background = 'rgba(10, 10, 10, 0.6)';
+            nav.style.width = '90%';
+            nav.style.padding = '15px 30px';
+            nav.style.border = '1px solid var(--border)';
         }
-        lastScroll = currentScroll;
+    });
+
+    // --- 5. PARALLAX MESH BACKGROUND ---
+    window.addEventListener('scroll', () => {
+        const scrolled = window.pageYOffset;
+        const balls = document.querySelectorAll('.mesh-ball');
+        
+        balls.forEach((ball, index) => {
+            const speed = (index + 1) * 0.15;
+            ball.style.top = `${(index * 20) + (scrolled * speed * 0.2)}px`;
+        });
     });
 });

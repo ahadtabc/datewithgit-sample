@@ -16,7 +16,8 @@
             --text-dim: #a1a1aa;
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; } /* Hide default cursor */
+        
         body { 
             background: var(--bg); 
             color: var(--text-main); 
@@ -25,6 +26,28 @@
         }
 
         h1, h2, h3, .logo { font-family: 'Space Grotesk', sans-serif; }
+
+        /* --- Custom Cursor --- */
+        .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            border-radius: 50%;
+            transition: transform 0.1s ease;
+        }
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+            border-radius: 50%;
+            transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+        }
 
         /* --- Animated Mesh Background --- */
         .mesh-container {
@@ -102,10 +125,16 @@
         @media (max-width: 1024px) {
             .bento-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; }
             .bento-item { grid-column: span 2 !important; height: 300px; }
+            /* Show regular cursor on touch devices */
+            * { cursor: auto !important; }
+            .cursor-dot, .cursor-outline { display: none; }
         }
     </style>
 </head>
 <body>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
 
     <div class="mesh-container">
         <div class="mesh-ball" style="width: 600px; height: 600px; top: -10%; left: -10%;"></div>
