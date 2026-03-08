@@ -1,5 +1,5 @@
 /**
- * ZENDER | UX Engine, TEXT AHAD
+ * ZENDER | UX Engine, TEXT AHAD with New Line
  * Interaction, 3D Tilt, Custom Cursor, and Scroll Logic
  */
 
